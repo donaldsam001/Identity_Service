@@ -63,7 +63,6 @@ public class AuthenticationService {
     }
 
 
-
     public IntrospectResponse introspect(IntrospectRequest request) throws JOSEException, ParseException {
         var token = request.getToken();
 
@@ -109,9 +108,16 @@ public class AuthenticationService {
     private String buildScope(User user){
         StringJoiner stringJoiner = new StringJoiner(" ");
         if (!CollectionUtils.isEmpty(user.getRoles()))
-            user.getRoles().forEach(s->stringJoiner.add(s));
+            user.getRoles().forEach(role ->{
+                stringJoiner.add("ROLE_" + role.getName());
+                if(!CollectionUtils.isEmpty(role.getPermissions()))
+                    role.getPermissions().forEach(permission -> stringJoiner.add(permission.getName()));
+            });
         return stringJoiner.toString();
     }
+
+
+
 //    public AuthenticationResponse authenticate(AuthenticationRequest request){
 //
 //        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);

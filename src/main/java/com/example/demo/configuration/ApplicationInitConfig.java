@@ -24,11 +24,12 @@ public class ApplicationInitConfig {
         return args -> {
             if (userRepository.findByUsername("admin").isEmpty()){
                 var roles = new HashSet<String>();
+
                 roles.add(Role.ADMIN.name());
                 User user = User.builder()
                         .username("admin")
                         .password(passwordEncoder.encode("admin"))
-                        .roles(roles)
+//                        .roles(new HashSet<>())
                         .build();
                 userRepository.save(user);
             }

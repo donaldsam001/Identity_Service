@@ -8,6 +8,7 @@ import com.example.demo.entity.User;
 import com.example.demo.exception.AppException;
 import com.example.demo.exception.ErrorCode;
 import com.example.demo.mapper.UserMapper;
+import com.example.demo.repository.RoleRepository;
 import com.example.demo.repository.UserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
@@ -31,6 +34,8 @@ import java.util.List;
 public class UserService {
     UserRepository userRepository;
     UserMapper userMapper;
+    RoleRepository roleRepository;
+    PasswordEncoder passwordEncoder;
 
     public UserResponse createUser(UserCreationRequest request) {
         if (userRepository.existsByUsername(request.getUsername())){
@@ -43,11 +48,12 @@ public class UserService {
 
         HashSet<String> roles = new HashSet<>();
         roles.add(Role.USER.name());
-        user.setRoles(roles);
+//        user.setRoles(roles);
         return userMapper.toUserResponse(userRepository.save(user));
     }
 
-//    @PreAuthorize("hasRole('ADMIN')")
+//    @PreAuthorize("hasAuthority('SCOPE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public List<UserResponse> getUsers(){
         return userRepository.findAll().stream()
                 .map(userMapper::toUserResponse).toList();
@@ -79,26 +85,40 @@ public class UserService {
         );
 
         log.info("username: {}", user.getUsername());
-        log.info("username: {}", request.getLastName());
         userMapper.updateUser(user,request);
         return userMapper.toUserResponse(userRepository.save(user));
     }
 
+    @PreAuthorize("hasAuthority('SCOPE_ADMIN')")
     public UserResponse getUser(String id){
         return userMapper.toUserResponse(userRepository.findById(id).orElseThrow(()-> new RuntimeException("User not found")));
     }
 
-    public UserResponse updateUser(String id , UserUpdateRequest request){
-        User user = userRepository.findById(id)
-                .orElseThrow(()-> new RuntimeException("User not found"));
-        userMapper.updateUser(user, request);
+    public UserResponse updateUser(String userId, UserUpdateRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXITED));
 
-//        user.setPassword(request.getPassword());
-//        user.setFirstName(request.getFirstName());
-//        user.setLastName(request.getLastName());
-//        user.setDob(request.getDob());
-        return userMapper.toUserResponse( userRepository.save(user));
+        userMapper.updateUser(user, request);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+
+        var roles = roleRepository.findAllById(request.getRoles());
+        user.setRoles(new HashSet<>(roles));
+
+        return userMapper.toUserResponse(userRepository.save(user));
     }
+
+////    @PreAuthorize("hasAuthority('SCOPE_ADMIN')")
+//    public UserResponse updateUser(String id , UserUpdateRequest request){
+//        User user = userRepository.findById(id)
+//                .orElseThrow(()-> new RuntimeException("User not found"));
+//        userMapper.updateUser(user, request);
+//
+////        user.setPassword(request.getPassword());
+////        user.setFirstName(request.getFirstName());
+////        user.setLastName(request.getLastName());
+////        user.setDob(request.getDob());
+//        return userMapper.toUserResponse( userRepository.save(user));
+//    }
 
     @PreAuthorize("hasAuthority('SCOPE_ADMIN')")
     public void deleteUser(String userId){
