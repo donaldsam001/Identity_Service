@@ -29,7 +29,7 @@ public class SecurityConfig {
     private CustomJwtDecoder customJwtDecoder;
 
     private String[] PUBLIC_ENDPOINT = {
-      "/auth/token", "/auth/introspect", "/users", "/auth/logout"
+      "/auth/token", "/auth/introspect", "/users", "/auth/logout", "/auth/refresh"
     };
 
     @Value("${jwt.signerKey}")
