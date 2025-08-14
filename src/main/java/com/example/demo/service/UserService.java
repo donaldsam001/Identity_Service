@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
 import com.example.demo.dto.enums.Role;
+import com.example.demo.dto.request.LogoutRequest;
 import com.example.demo.dto.request.UserCreationRequest;
 import com.example.demo.dto.request.UserUpdateRequest;
 import com.example.demo.dto.response.UserResponse;
@@ -120,7 +121,8 @@ public class UserService {
 //        return userMapper.toUserResponse( userRepository.save(user));
 //    }
 
-    @PreAuthorize("hasAuthority('SCOPE_ADMIN')")
+//    @PreAuthorize("hasAuthority('SCOPE_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteUser(String userId){
         userRepository.deleteById(userId);
     }

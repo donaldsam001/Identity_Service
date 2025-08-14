@@ -1,5 +1,7 @@
 package com.example.demo.dto.request;
 
+import com.example.demo.validator.DobConstraint;
+import com.example.demo.validator.PasswordConstraint;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -18,8 +20,9 @@ public class UserCreationRequest {
     String username;
 
 //    test invalid key when massage do not match
-    @Size(min = 8, message = "PASWORD_INVALID")
+//    @Size(min = 8, message = "PASWORD_INVALID")
 //    @Size(min = 8, message = "PASSWORD_INVALID")
+    @PasswordConstraint( message = "PASSWORD_INVALID")
     String password;
 
     @Pattern(regexp = "^[A-Za-z]+$", message = "First name must contain only letters")
@@ -29,5 +32,6 @@ public class UserCreationRequest {
     String lastName;
 
 //    @NotEmpty(message = "Day of birth must not be empty.")
+    @DobConstraint(min = 18, message = "INVALID_DOB")
     LocalDate dob;
 }

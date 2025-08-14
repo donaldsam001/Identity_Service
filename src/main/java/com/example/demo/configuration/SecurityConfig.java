@@ -1,6 +1,7 @@
 package com.example.demo.configuration;
 
 import com.example.demo.dto.enums.Role;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,9 +25,11 @@ import javax.crypto.spec.SecretKeySpec;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+    @Autowired
+    private CustomJwtDecoder customJwtDecoder;
 
     private String[] PUBLIC_ENDPOINT = {
-      "/auth/token", "/auth/introspect", "/users"
+      "/auth/token", "/auth/introspect", "/users", "/auth/logout"
     };
 
     @Value("${jwt.signerKey}")
@@ -45,7 +48,7 @@ public class SecurityConfig {
         httpSecurity.oauth2ResourceServer(httpSecurityOAuth2ResourceServerConfigurer ->
                 httpSecurityOAuth2ResourceServerConfigurer
                         .jwt(jwtConfigurer->
-                                jwtConfigurer.decoder(jwtDecoder())
+                                jwtConfigurer.decoder(customJwtDecoder)
                                         .jwtAuthenticationConverter(jwtAuthenticationConverter()))
 
                         .authenticationEntryPoint(new JWTAuthenticationEntryPoint())
