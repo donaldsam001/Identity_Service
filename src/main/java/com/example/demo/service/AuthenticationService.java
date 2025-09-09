@@ -1,5 +1,12 @@
 package com.example.demo.service;
 
+import java.text.ParseException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
+import java.util.StringJoiner;
+import java.util.UUID;
+
 import com.example.demo.dto.request.AuthenticationRequest;
 import com.example.demo.dto.request.IntrospectRequest;
 import com.example.demo.dto.request.LogoutRequest;
@@ -28,13 +35,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import java.text.ParseException;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.Date;
-import java.util.StringJoiner;
-import java.util.UUID;
-
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -57,22 +57,19 @@ public class AuthenticationService {
     protected long REFRESH_DURATION;
 
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
-        var user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(()-> new AppException(ErrorCode.USER_NOT_EXITED));
+        var user = userRepository
+                .findByUsername(request.getUsername())
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXITED));
 
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
 
         boolean authenticate = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
-        if(!authenticate)
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        if (!authenticate) throw new AppException(ErrorCode.UNAUTHENTICATED);
 
         var token = generateToken(user);
 
-        return AuthenticationResponse.builder()
-                .token(token)
-                .authenticated(true)
-                .build();
+        return AuthenticationResponse.builder().token(token).authenticated(true).build();
     }
 
     public AuthenticationResponse refreshToken(RefreshRequest request) throws ParseException, JOSEException {
@@ -80,24 +77,18 @@ public class AuthenticationService {
         String jit = signedJWT.getJWTClaimsSet().getJWTID();
         Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
 
-        InValidatedToken inValidatedToken = InValidatedToken.builder()
-                .id(jit)
-                .expiryTime(expiryTime)
-                .build();
+        InValidatedToken inValidatedToken =
+                InValidatedToken.builder().id(jit).expiryTime(expiryTime).build();
 
         invalidatedTokenRepository.save(inValidatedToken);
 
-        var username  = signedJWT.getJWTClaimsSet().getSubject();
-        var user = userRepository.findByUsername(username).orElseThrow(
-                ()-> new AppException(ErrorCode.UNAUTHENTICATED)
-        );
+        var username = signedJWT.getJWTClaimsSet().getSubject();
+        var user =
+                userRepository.findByUsername(username).orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
 
         var token = generateToken(user);
 
-        return AuthenticationResponse.builder()
-                .token(token)
-                .authenticated(true)
-                .build();
+        return AuthenticationResponse.builder().token(token).authenticated(true).build();
     }
 
     public void logout(LogoutRequest request) throws ParseException, JOSEException {
@@ -105,13 +96,10 @@ public class AuthenticationService {
         try {
             String jit = signToken.getJWTClaimsSet().getJWTID();
             Date expiryTime = signToken.getJWTClaimsSet().getExpirationTime();
-            InValidatedToken inValidatedToken = InValidatedToken.builder()
-                    .id(jit)
-                    .expiryTime(expiryTime)
-                    .build();
+            InValidatedToken inValidatedToken =
+                    InValidatedToken.builder().id(jit).expiryTime(expiryTime).build();
             invalidatedTokenRepository.save((inValidatedToken));
-        }
-        catch (AppException e){
+        } catch (AppException e) {
             log.info("Error ", e);
         }
     }
@@ -123,14 +111,11 @@ public class AuthenticationService {
 
         try {
             verifyToken(token, false);
-        }
-        catch (AppException e){
-            isValid= false;
+        } catch (AppException e) {
+            isValid = false;
         }
 
-        return IntrospectResponse.builder()
-                .valid(isValid)
-                .build();
+        return IntrospectResponse.builder().valid(isValid).build();
     }
 
     private SignedJWT verifyToken(String token, boolean isRefresh) throws JOSEException, ParseException {
@@ -140,30 +125,25 @@ public class AuthenticationService {
 
         Date expiryTime;
 
-        if(isRefresh){
+        if (isRefresh) {
             expiryTime = Date.from(
-                    signedJWT.getJWTClaimsSet().getIssueTime()
-                            .toInstant()
-                            .plus(REFRESH_DURATION, ChronoUnit.SECONDS)
-            );
-        }
-        else{
+                    signedJWT.getJWTClaimsSet().getIssueTime().toInstant().plus(REFRESH_DURATION, ChronoUnit.SECONDS));
+        } else {
             expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
         }
 
         var verified = signedJWT.verify(jwsVerifier);
 
-        //token was exp, wrong
-        if (!(verified && expiryTime.after(new Date())))
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        // token was exp, wrong
+        if (!(verified && expiryTime.after(new Date()))) throw new AppException(ErrorCode.UNAUTHENTICATED);
 
-        if(invalidatedTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
+        if (invalidatedTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
             throw new AppException(ErrorCode.UNAUTHENTICATED);
 
         return signedJWT;
     }
 
-    private  String generateToken(User user){
+    private String generateToken(User user) {
         JWSHeader jwsHeader = new JWSHeader(JWSAlgorithm.HS512);
 
         JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
@@ -171,8 +151,7 @@ public class AuthenticationService {
                 .issuer("donaldsam.com")
                 .issueTime(new Date())
                 .expirationTime(new Date(
-                        Instant.now().plus(VALID_DURATION, ChronoUnit.SECONDS).toEpochMilli()
-                ))
+                        Instant.now().plus(VALID_DURATION, ChronoUnit.SECONDS).toEpochMilli()))
                 .claim("scope", buildScope(user))
                 .jwtID(UUID.randomUUID().toString())
                 .build();
@@ -190,136 +169,134 @@ public class AuthenticationService {
         }
     }
 
-    private String buildScope(User user){
+    private String buildScope(User user) {
         StringJoiner stringJoiner = new StringJoiner(" ");
         if (!CollectionUtils.isEmpty(user.getRoles()))
-            user.getRoles().forEach(role ->{
+            user.getRoles().forEach(role -> {
                 stringJoiner.add("ROLE_" + role.getName());
-                if(!CollectionUtils.isEmpty(role.getPermissions()))
+                if (!CollectionUtils.isEmpty(role.getPermissions()))
                     role.getPermissions().forEach(permission -> stringJoiner.add(permission.getName()));
             });
         return stringJoiner.toString();
     }
 
+    //    public AuthenticationResponse authenticate(AuthenticationRequest request){
+    //
+    //        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
+    //        String username = request.getUsername();
+    //        if (username == null || username.isBlank()) {
+    //            log.error("Username is missing");
+    //            throw new RuntimeException("invalid"); // <-- define this code
+    //        }
+    //
+    //        var user = userRepository.findByUsername(username)
+    //                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXITED));
+    //
+    //////  lỗi tại dòng 41, 42 và hiện ra errorcode     UNCATEGORIZED_EXCEPTION(9999, "Uncategorized error");
+    ////        var user = userRepository.findByUsername(request.getUsername())
+    ////                .orElseThrow(()-> new AppException(ErrorCode.USER_NOT_EXITED));
+    //
+    //        log.info("Username: {}", request.getUsername());
+    //        log.info("Password (raw): {}", request.getPassword());
+    //        log.info("Password (hash from DB): {}", user.getPassword());
+    //
+    //        if (user.getPassword() == null) {
+    //            log.error("User password is null for username: {}", user.getUsername());
+    //            throw new AppException(ErrorCode.UNAUTHENTICATED);
+    //        }
+    //
+    ////        boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
+    //
+    //        boolean authenticated;
+    //        try {
+    //            authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
+    //        } catch (IllegalArgumentException e) {
+    //            log.error("Invalid password format", e);
+    //            throw new AppException(ErrorCode.UNAUTHENTICATED);
+    //        }
+    //
+    //        if(!authenticated)
+    //            throw new AppException(ErrorCode.UNAUTHENTICATED);
+    //
+    //        String token = null;
+    //        try {
+    //            token = generateToken(request.getUsername());
+    //        } catch (JOSEException e) {
+    //            log.error("Token generation failed", e);
+    //
+    //            throw new RuntimeException(e);
+    //        }
+    //
+    //        return AuthenticationResponse.builder()
+    //                .token(token)
+    //                .authenticated(true)
+    //                .build();
+    //    }
 
+    //    public String generateToken(String username) throws JOSEException {
+    //        JWSHeader jwsHeader = new JWSHeader(JWSAlgorithm.HS512);
+    //
+    //        JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
+    //                .subject(username)
+    //                .issuer("donaldsam.com")
+    //                .issueTime(new Date())
+    //                .expirationTime(new Date(
+    //                        Instant.now().plus(1, ChronoUnit.HOURS).toEpochMilli()
+    //                ))
+    //                .build();
+    //
+    //        Payload payload = new Payload(jwtClaimsSet.toJSONObject());
+    //
+    //        JWSObject jwsObject = new JWSObject(jwsHeader, payload);
+    //
+    //        try {
+    //            jwsObject.sign(new MACSigner(SIGN_KEY.getBytes()));
+    //            return jwsObject.serialize();
+    //        } catch (JOSEException e) {
+    //            log.error("Cannot create token", e);
+    //            throw new RuntimeException(e);
+    //        }
+    //    }
 
-//    public AuthenticationResponse authenticate(AuthenticationRequest request){
-//
-//        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
-//        String username = request.getUsername();
-//        if (username == null || username.isBlank()) {
-//            log.error("Username is missing");
-//            throw new RuntimeException("invalid"); // <-- define this code
-//        }
-//
-//        var user = userRepository.findByUsername(username)
-//                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXITED));
-//
-//////  lỗi tại dòng 41, 42 và hiện ra errorcode     UNCATEGORIZED_EXCEPTION(9999, "Uncategorized error");
-////        var user = userRepository.findByUsername(request.getUsername())
-////                .orElseThrow(()-> new AppException(ErrorCode.USER_NOT_EXITED));
-//
-//        log.info("Username: {}", request.getUsername());
-//        log.info("Password (raw): {}", request.getPassword());
-//        log.info("Password (hash from DB): {}", user.getPassword());
-//
-//        if (user.getPassword() == null) {
-//            log.error("User password is null for username: {}", user.getUsername());
-//            throw new AppException(ErrorCode.UNAUTHENTICATED);
-//        }
-//
-////        boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
-//
-//        boolean authenticated;
-//        try {
-//            authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
-//        } catch (IllegalArgumentException e) {
-//            log.error("Invalid password format", e);
-//            throw new AppException(ErrorCode.UNAUTHENTICATED);
-//        }
-//
-//        if(!authenticated)
-//            throw new AppException(ErrorCode.UNAUTHENTICATED);
-//
-//        String token = null;
-//        try {
-//            token = generateToken(request.getUsername());
-//        } catch (JOSEException e) {
-//            log.error("Token generation failed", e);
-//
-//            throw new RuntimeException(e);
-//        }
-//
-//        return AuthenticationResponse.builder()
-//                .token(token)
-//                .authenticated(true)
-//                .build();
-//    }
-
-//    public String generateToken(String username) throws JOSEException {
-//        JWSHeader jwsHeader = new JWSHeader(JWSAlgorithm.HS512);
-//
-//        JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
-//                .subject(username)
-//                .issuer("donaldsam.com")
-//                .issueTime(new Date())
-//                .expirationTime(new Date(
-//                        Instant.now().plus(1, ChronoUnit.HOURS).toEpochMilli()
-//                ))
-//                .build();
-//
-//        Payload payload = new Payload(jwtClaimsSet.toJSONObject());
-//
-//        JWSObject jwsObject = new JWSObject(jwsHeader, payload);
-//
-//        try {
-//            jwsObject.sign(new MACSigner(SIGN_KEY.getBytes()));
-//            return jwsObject.serialize();
-//        } catch (JOSEException e) {
-//            log.error("Cannot create token", e);
-//            throw new RuntimeException(e);
-//        }
-//    }
-
-//    public AuthenticationResponse authenticate(AuthenticationRequest request) {
-//        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
-//        var user = userRepository
-//                .findByUsername(request.getUsername())
-//                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXITED));
-//
-//        boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
-//
-//        if (!authenticated) throw new AppException(ErrorCode.UNAUTHENTICATED);
-//
-//        var token = generateToken(user);
-//
-//        return AuthenticationResponse.builder().token(token).authenticated(true).build();
-//    }
-//
-//    private String generateToken(User user) {
-//        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
-//
-//        JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
-//                .subject(user.getUsername())
-//                .issuer("devteria.com")
-//                .issueTime(new Date())
-//                .expirationTime(new Date(
-//                        Instant.now().plus(60, ChronoUnit.SECONDS).toEpochMilli())) //VALID_DURATION
-//                .jwtID(UUID.randomUUID().toString())
-////                .claim("scope", buildScope(user))
-//                .build();
-//
-//        Payload payload = new Payload(jwtClaimsSet.toJSONObject());
-//
-//        JWSObject jwsObject = new JWSObject(header, payload);
-//
-//        try {
-//            jwsObject.sign(new MACSigner(SIGNER_KEY.getBytes()));
-//            return jwsObject.serialize();
-//        } catch (JOSEException e) {
-//            log.error("Cannot create token", e);
-//            throw new RuntimeException(e);
-//        }
-//    }
+    //    public AuthenticationResponse authenticate(AuthenticationRequest request) {
+    //        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
+    //        var user = userRepository
+    //                .findByUsername(request.getUsername())
+    //                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXITED));
+    //
+    //        boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
+    //
+    //        if (!authenticated) throw new AppException(ErrorCode.UNAUTHENTICATED);
+    //
+    //        var token = generateToken(user);
+    //
+    //        return AuthenticationResponse.builder().token(token).authenticated(true).build();
+    //    }
+    //
+    //    private String generateToken(User user) {
+    //        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
+    //
+    //        JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
+    //                .subject(user.getUsername())
+    //                .issuer("devteria.com")
+    //                .issueTime(new Date())
+    //                .expirationTime(new Date(
+    //                        Instant.now().plus(60, ChronoUnit.SECONDS).toEpochMilli())) //VALID_DURATION
+    //                .jwtID(UUID.randomUUID().toString())
+    ////                .claim("scope", buildScope(user))
+    //                .build();
+    //
+    //        Payload payload = new Payload(jwtClaimsSet.toJSONObject());
+    //
+    //        JWSObject jwsObject = new JWSObject(header, payload);
+    //
+    //        try {
+    //            jwsObject.sign(new MACSigner(SIGNER_KEY.getBytes()));
+    //            return jwsObject.serialize();
+    //        } catch (JOSEException e) {
+    //            log.error("Cannot create token", e);
+    //            throw new RuntimeException(e);
+    //        }
+    //    }
 
 }

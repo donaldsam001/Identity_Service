@@ -1,5 +1,13 @@
 package com.example.demo.service;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
 import com.example.demo.dto.request.UserCreationRequest;
 import com.example.demo.dto.response.UserResponse;
 import com.example.demo.entity.User;
@@ -16,19 +24,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 
 @Slf4j
 @SpringBootTest
@@ -40,12 +39,12 @@ public class UserServiceIntegrationTest {
     static final MySQLContainer<?> MY_SQL_CONTAINER = new MySQLContainer<>("mysql:8.0.33");
 
     @DynamicPropertySource
-    static void configuration(DynamicPropertyRegistry registry){
+    static void configuration(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", MY_SQL_CONTAINER::getJdbcUrl);
         registry.add("spring.datasource.username", MY_SQL_CONTAINER::getUsername);
         registry.add("spring.datasource.password", MY_SQL_CONTAINER::getPassword);
-        registry.add("spring.datasource.driverClassName", ()->"com.mysql.cj.jdbc.Driver");
-        registry.add("spring.jpa.hibernate.ddl-auto", ()->"update");
+        registry.add("spring.datasource.driverClassName", () -> "com.mysql.cj.jdbc.Driver");
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "update");
     }
 
     @Autowired
@@ -54,14 +53,13 @@ public class UserServiceIntegrationTest {
     @MockitoBean
     private UserRepository userRepository;
 
-
     private UserCreationRequest userCreationRequest;
     private UserResponse userResponse;
     private LocalDate dob;
     private User user;
 
     @BeforeEach
-    public void initData(){
+    public void initData() {
         dob = LocalDate.of(2000, 1, 1);
 
         userCreationRequest = UserCreationRequest.builder()
@@ -90,7 +88,7 @@ public class UserServiceIntegrationTest {
     }
 
     @Test
-    void createUser_success(){
+    void createUser_success() {
         // GIVEN
         Mockito.when(userRepository.existsByUsername(anyString())).thenReturn(false);
         Mockito.when(userRepository.save(any())).thenReturn(user);
@@ -99,54 +97,47 @@ public class UserServiceIntegrationTest {
         var response = userService.createUser(userCreationRequest);
 
         // THEN
-//        Assertions.assertThat(userResponse.getId()).isEqualTo("5348ed11fed4");
+        //        Assertions.assertThat(userResponse.getId()).isEqualTo("5348ed11fed4");
         Assertions.assertThat(userResponse.getUsername()).isEqualTo("donaldsam");
     }
 
     @Test
-    void createUser_fail(){
+    void createUser_fail() {
         // GIVEN
         Mockito.when(userRepository.existsByUsername(anyString())).thenReturn(true);
 
         // WHEN
-        var exception = assertThrows(AppException.class,
-        ()-> userService.createUser(userCreationRequest));
+        var exception = assertThrows(AppException.class, () -> userService.createUser(userCreationRequest));
 
         // THEN
         Assertions.assertThat(exception.getErrorCode().getCode()).isEqualTo(1005);
     }
 
     @Test
-    @WithMockUser( username = "donaldsam")
-    void getMyInfo_success(){
+    @WithMockUser(username = "donaldsam")
+    void getMyInfo_success() {
         Mockito.when(userRepository.findByUsername(anyString())).thenReturn(Optional.of(user));
 
         var response = userService.getMyInfo();
 
         Assertions.assertThat(response.getUsername()).isEqualTo("donaldsam");
         Assertions.assertThat(response.getId()).isEqualTo("5348ed11fed4");
-
     }
 
     @Test
-    @WithMockUser( username = "donaldsam")
-    void getMyInfo_fail(){
+    @WithMockUser(username = "donaldsam")
+    void getMyInfo_fail() {
         Mockito.when(userRepository.findByUsername(anyString())).thenReturn(Optional.ofNullable(null));
 
-        var exception = assertThrows(AppException.class,
-                ()-> userService.getMyInfo()
-                );
+        var exception = assertThrows(AppException.class, () -> userService.getMyInfo());
 
         Assertions.assertThat(exception.getErrorCode().getCode()).isEqualTo(1004);
     }
 
     @Test
-    @WithMockUser( username = "admin", roles = "ADMIN")
-    void getUsers_success(){
-        User user= User.builder()
-                .username("admin")
-                .password("admin")
-                .build();
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void getUsers_success() {
+        User user = User.builder().username("admin").password("admin").build();
 
         Mockito.when(userRepository.findByUsername(anyString())).thenReturn(Optional.of(user));
 
@@ -155,19 +146,19 @@ public class UserServiceIntegrationTest {
         Assertions.assertThat(response).isNotNull();
     }
 
-//    @Test
-//    @WithMockUser( username = "admin", roles = "ADMIN")
-//    void getUsers_fail(){
-//        User user= User.builder()
-//                .username("admin")
-//                .password("admin")
-//                .build();
-//
-//        Mockito.when(userRepository.findByUsername(anyString())).thenReturn(Optional.of(user));
-//
-//        var exception = assertThrows(AppException.class,
-//                ()-> userService.getUsers());
-//
-//        Assertions.assertThat(exception.getErrorCode().getCode()).isEqualTo(9999);
-//    }
+    //    @Test
+    //    @WithMockUser( username = "admin", roles = "ADMIN")
+    //    void getUsers_fail(){
+    //        User user= User.builder()
+    //                .username("admin")
+    //                .password("admin")
+    //                .build();
+    //
+    //        Mockito.when(userRepository.findByUsername(anyString())).thenReturn(Optional.of(user));
+    //
+    //        var exception = assertThrows(AppException.class,
+    //                ()-> userService.getUsers());
+    //
+    //        Assertions.assertThat(exception.getErrorCode().getCode()).isEqualTo(9999);
+    //    }
 }

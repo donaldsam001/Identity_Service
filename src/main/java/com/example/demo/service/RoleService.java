@@ -1,8 +1,10 @@
 package com.example.demo.service;
 
+import java.util.HashSet;
+import java.util.List;
+
 import com.example.demo.dto.request.RoleRequest;
 import com.example.demo.dto.response.RoleResponse;
-import com.example.demo.entity.Role;
 import com.example.demo.mapper.RoleMapper;
 import com.example.demo.repository.PermissionRepository;
 import com.example.demo.repository.RoleRepository;
@@ -11,9 +13,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-
-import java.util.HashSet;
-import java.util.List;
 
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Service
@@ -24,7 +23,7 @@ public class RoleService {
     RoleMapper roleMapper;
     PermissionRepository permissionRepository;
 
-    public RoleResponse create(RoleRequest request){
+    public RoleResponse create(RoleRequest request) {
         var role = roleMapper.toRole(request);
         var permission = permissionRepository.findAllById(request.getPermissions());
         role.setPermissions(new HashSet<>(permission));
@@ -33,13 +32,13 @@ public class RoleService {
         return roleMapper.toRoleResponse(role);
     }
 
-    public List<RoleResponse> getAll(){
+    public List<RoleResponse> getAll() {
         var roles = roleRepository.findAll();
 
         return roles.stream().map(roleMapper::toRoleResponse).toList();
     }
 
-    public void delete(String role){
+    public void delete(String role) {
         roleRepository.deleteById(role);
     }
 }

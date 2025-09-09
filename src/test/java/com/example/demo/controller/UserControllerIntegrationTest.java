@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import java.time.LocalDate;
 
 import com.example.demo.dto.request.UserCreationRequest;
 import com.example.demo.dto.response.UserResponse;
@@ -17,7 +18,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -25,8 +25,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-
-import java.time.LocalDate;
 
 @Slf4j
 @SpringBootTest
@@ -37,12 +35,12 @@ public class UserControllerIntegrationTest {
     static final MySQLContainer<?> MY_SQL_CONTAINER = new MySQLContainer<>("mysql:8.0.33");
 
     @DynamicPropertySource
-    static void configuration(DynamicPropertyRegistry registry){
+    static void configuration(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", MY_SQL_CONTAINER::getJdbcUrl);
         registry.add("spring.datasource.username", MY_SQL_CONTAINER::getUsername);
         registry.add("spring.datasource.password", MY_SQL_CONTAINER::getPassword);
-        registry.add("spring.datasource.driverClassName", ()->"com.mysql.cj.jdbc.Driver");
-        registry.add("spring.jpa.hibernate.ddl-auto", ()->"update");
+        registry.add("spring.datasource.driverClassName", () -> "com.mysql.cj.jdbc.Driver");
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "update");
     }
 
     @Autowired
@@ -51,14 +49,13 @@ public class UserControllerIntegrationTest {
     @MockitoBean
     private UserService userService;
 
-
     private UserCreationRequest userCreationRequest;
     private UserResponse userResponse;
 
     LocalDate dob;
 
     @BeforeEach
-    public void initData(){
+    public void initData() {
         dob = LocalDate.of(2000, 1, 1);
 
         userCreationRequest = UserCreationRequest.builder()
@@ -84,23 +81,17 @@ public class UserControllerIntegrationTest {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
         String content = objectMapper.writeValueAsString(userCreationRequest);
-        Mockito.when(userService.createUser(ArgumentMatchers.any()))
-                .thenReturn(userResponse);
+        Mockito.when(userService.createUser(ArgumentMatchers.any())).thenReturn(userResponse);
 
         // WHEN, THEN
-        var result = mockMvc.perform(MockMvcRequestBuilders
-                .post("/users")
-                .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .content(content))
+        var result = mockMvc.perform(MockMvcRequestBuilders.post("/users")
+                        .contentType(MediaType.APPLICATION_JSON_VALUE)
+                        .content(content))
                 .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("code")
-                        .value(1000))
-                .andExpect(MockMvcResultMatchers.jsonPath("result.username")
-                        .value("donaldsam"))
-                .andExpect(MockMvcResultMatchers.jsonPath("result.firstName")
-                        .value("Donald"))
-                .andExpect(MockMvcResultMatchers.jsonPath("result.lastName")
-                        .value("Sam"));
+                .andExpect(MockMvcResultMatchers.jsonPath("code").value(1000))
+                .andExpect(MockMvcResultMatchers.jsonPath("result.username").value("donaldsam"))
+                .andExpect(MockMvcResultMatchers.jsonPath("result.firstName").value("Donald"))
+                .andExpect(MockMvcResultMatchers.jsonPath("result.lastName").value("Sam"));
 
         log.info("Result: {}", result.andReturn().getResponse().getContentAsString());
     }
@@ -112,22 +103,17 @@ public class UserControllerIntegrationTest {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
         String content = objectMapper.writeValueAsString(userCreationRequest);
-//        Mockito.when(userService.createUser(ArgumentMatchers.any())).thenReturn(userResponse);
-
+        //        Mockito.when(userService.createUser(ArgumentMatchers.any())).thenReturn(userResponse);
 
         // WHEN, THEN
-        mockMvc.perform(MockMvcRequestBuilders
-                .post("/users")
-                .contentType(MediaType.APPLICATION_JSON_VALUE)
-                .content(content))
-//                .andExpect(MockMvcResultMatchers.status().isOk())
-//                .andExpect(MockMvcResultMatchers.jsonPath("code")
-//                        .value(1000))
-
+        mockMvc.perform(MockMvcRequestBuilders.post("/users")
+                        .contentType(MediaType.APPLICATION_JSON_VALUE)
+                        .content(content))
+                //                .andExpect(MockMvcResultMatchers.status().isOk())
+                //                .andExpect(MockMvcResultMatchers.jsonPath("code")
+                //                        .value(1000))
 
                 .andExpect(MockMvcResultMatchers.status().isBadRequest())
-                .andExpect(MockMvcResultMatchers.jsonPath("code")
-                        .value(1044))
-        ;
+                .andExpect(MockMvcResultMatchers.jsonPath("code").value(1044));
     }
 }

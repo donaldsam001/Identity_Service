@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import java.text.ParseException;
+
 import com.example.demo.dto.request.*;
 import com.example.demo.dto.response.AuthenticationResponse;
 import com.example.demo.dto.response.IntrospectResponse;
@@ -10,8 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.web.bind.annotation.*;
 
-import java.text.ParseException;
-
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
@@ -20,19 +20,16 @@ public class AuthenticationController {
     AuthenticationService authenticationService;
 
     @PostMapping("/token")
-    ApiResponse<AuthenticationResponse> authenticate(@RequestBody AuthenticationRequest request){
+    ApiResponse<AuthenticationResponse> authenticate(@RequestBody AuthenticationRequest request) {
         var result = authenticationService.authenticate(request);
-        return ApiResponse.<AuthenticationResponse>builder()
-                .result(result)
-                .build();
+        return ApiResponse.<AuthenticationResponse>builder().result(result).build();
     }
 
     @PostMapping("/introspect")
-    ApiResponse<IntrospectResponse> authenticate(@RequestBody IntrospectRequest request) throws ParseException, JOSEException {
+    ApiResponse<IntrospectResponse> authenticate(@RequestBody IntrospectRequest request)
+            throws ParseException, JOSEException {
         var result = authenticationService.introspect(request);
-        return ApiResponse.<IntrospectResponse>builder()
-                .result(result)
-                .build();
+        return ApiResponse.<IntrospectResponse>builder().result(result).build();
     }
 
     @PostMapping("/logout")
@@ -45,17 +42,15 @@ public class AuthenticationController {
     ApiResponse<AuthenticationResponse> refresh(@RequestBody RefreshRequest request)
             throws ParseException, JOSEException {
         var result = authenticationService.refreshToken(request);
-        return ApiResponse.<AuthenticationResponse>builder()
-                .result(result)
-                .build();
+        return ApiResponse.<AuthenticationResponse>builder().result(result).build();
     }
-//    ApiResponse<AuthenticationResponse> authenticate(@RequestBody AuthenticationRequest request){
-//        var result = authenticationService.authenticate(request);
-//        System.out.println( request.getPassword());
-//
-//        return ApiResponse.<AuthenticationResponse>builder()
-//                .result(result)
-//                .build();
-//    }
+    //    ApiResponse<AuthenticationResponse> authenticate(@RequestBody AuthenticationRequest request){
+    //        var result = authenticationService.authenticate(request);
+    //        System.out.println( request.getPassword());
+    //
+    //        return ApiResponse.<AuthenticationResponse>builder()
+    //                .result(result)
+    //                .build();
+    //    }
 
 }
