@@ -57,6 +57,7 @@ public class AuthenticationService {
     protected long REFRESH_DURATION;
 
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
+        log.info("Signer key: {}", SIGNER_KEY);
         var user = userRepository
                 .findByUsername(request.getUsername())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXITED));

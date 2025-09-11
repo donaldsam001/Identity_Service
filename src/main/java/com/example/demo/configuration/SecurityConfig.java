@@ -3,8 +3,6 @@ package com.example.demo.configuration;
 import java.util.List;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.springframework.web.filter.CorsFilter;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,7 +19,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
-
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -41,9 +40,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
-        httpSecurity
-                .authorizeHttpRequests(request -> request
-                .requestMatchers(HttpMethod.OPTIONS, "*/**").permitAll()
+        httpSecurity.authorizeHttpRequests(request -> request
+                //                .requestMatchers(HttpMethod.OPTIONS, "*/**").permitAll()
                 .requestMatchers(HttpMethod.POST, PUBLIC_ENDPOINT)
                 .permitAll()
                 //                        .requestMatchers(HttpMethod.GET, "/users")
@@ -89,7 +87,6 @@ public class SecurityConfig {
 
         return new CorsFilter(source);
     }
-
 
     @Bean
     JwtDecoder jwtDecoder() {
